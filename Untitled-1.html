@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Porsche Analytics Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        porscheRed: '#D32F2F',
+                        porscheDark: '#0E1117',
+                        porscheCard: '#1E232A'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-porscheDark text-gray-100 font-sans min-h-screen flex">
+
+    <!-- Sidebar / Filtros -->
+    <aside class="w-64 bg-porscheCard border-r border-gray-800 p-5 flex flex-col justify-between hidden md:flex">
+        <div>
+            <!-- Logo / Branding -->
+            <div class="flex items-center gap-3 mb-8">
+                <i class="fa-solid fa-car-side text-porscheRed text-2xl"></i>
+                <h1 class="text-xl font-bold tracking-wider text-white">PORSCHE <span class="text-xs text-porscheRed block">ANALYTICS</span></h1>
+            </div>
+
+            <!-- Filtros -->
+            <div class="space-y-4">
+                <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">Filtrar por Modelo</h2>
+                <div class="space-y-2" id="filter-container">
+                    <label class="flex items-center gap-2 text-sm cursor-pointer hover:text-porscheRed transition">
+                        <input type="checkbox" value="all" checked onchange="toggleAll(this)" class="rounded text-porscheRed focus:ring-porscheRed bg-gray-800 border-gray-700"> Todos os Modelos
+                    </label>
+                    <hr class="border-gray-800 my-2">
+                    <label class="flex items-center gap-2 text-sm cursor-pointer hover:text-porscheRed transition">
+                        <input type="checkbox" value="911 Carrera" checked onchange="applyFilters()" class="model-checkbox rounded text-porscheRed focus:ring-porscheRed bg-gray-800 border-gray-700"> Porsche 911
+                    </label>
+                    <label class="flex items-center gap-2 text-sm cursor-pointer hover:text-porscheRed transition">
+                        <input type="checkbox" value="Taycan" checked onchange="applyFilters()" class="model-checkbox rounded text-porscheRed focus:ring-porscheRed bg-gray-800 border-gray-700"> Porsche Taycan
+                    </label>
+                    <label class="flex items-center gap-2 text-sm cursor-pointer hover:text-porscheRed transition">
+                        <input type="checkbox" value="Panamera" checked onchange="applyFilters()" class="model-checkbox rounded text-porscheRed focus:ring-porscheRed bg-gray-800 border-gray-700"> Porsche Panamera
+                    </label>
+                    <label class="flex items-center gap-2 text-sm cursor-pointer hover:text-porscheRed transition">
+                        <input type="checkbox" value="Macan" checked onchange="applyFilters()" class="model-checkbox rounded text-porscheRed focus:ring-porscheRed bg-gray-800 border-gray-700"> Porsche Macan
+                    </label>
+                    <label class="flex items-center gap-2 text-sm cursor-pointer hover:text-porscheRed transition">
+                        <input type="checkbox" value="Cayenne" checked onchange="applyFilters()" class="model-checkbox rounded text-porscheRed focus:ring-porscheRed bg-gray-800 border-gray-700"> Porsche Cayenne
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-xs text-gray-500 text-center border-t border-gray-800 pt-4">
+            Projeto DIO • Dashboard Estático
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+        
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-white flex items-center gap-2">
+                    🏎️ Porsche Dashboard & IA
+                </h1>
+                <p class="text-gray-400 text-sm">Visão interativa da base de dados e simulador de IA.</p>
+            </div>
+            <span class="bg-green-900/40 text-green-400 border border-green-800 text-xs px-3 py-1 rounded-full flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span> Dados Sanitizados Ativos
+            </span>
+        </header>
+
+        <!-- KPI Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div class="bg-porscheCard p-5 rounded-xl border border-gray-800">
+                <span class="text-gray-400 text-xs font-medium uppercase">Faturamento Total</span>
+                <div class="text-2xl font-bold text-porscheRed mt-1" id="kpi-faturamento">R$ 0,00</div>
+            </div>
+            <div class="bg-porscheCard p-5 rounded-xl border border-gray-800">
+                <span class="text-gray-400 text-xs font-medium uppercase">Unidades Vendidas</span>
+                <div class="text-2xl font-bold text-white mt-1" id="kpi-vendas">0</div>
+            </div>
+            <div class="bg-porscheCard p-5 rounded-xl border border-gray-800">
+                <span class="text-gray-400 text-xs font-medium uppercase">Ticket Médio</span>
+                <div class="text-2xl font-bold text-white mt-1" id="kpi-ticket">R$ 0,00</div>
+            </div>
+            <div class="bg-porscheCard p-5 rounded-xl border border-gray-800">
+                <span class="text-gray-400 text-xs font-medium uppercase">Modelo Destaque</span>
+                <div class="text-2xl font-bold text-white mt-1" id="kpi-destaque">-</div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div class="bg-porscheCard p-5 rounded-xl border border-gray-800">
+                <h3 class="text-sm font-semibold text-gray-300 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-column text-porscheRed"></i> Receita por Modelo
+                </h3>
+                <div class="relative h-64">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+            <div class="bg-porscheCard p-5 rounded-xl border border-gray-800">
+                <h3 class="text-sm font-semibold text-gray-300 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line text-porscheRed"></i> Evolução Temporal das Vendas
+                </h3>
+                <div class="relative h-64">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tabs / Table and Chat -->
+        <section class="bg-porscheCard rounded-xl border border-gray-800 overflow-hidden">
+            <!-- Tabs Header -->
+            <div class="flex border-b border-gray-800">
+                <button onclick="switchTab('tabela')" id="tab-btn-tabela" class="px-6 py-3 text-sm font-medium border-b-2 border-porscheRed text-porscheRed flex items-center gap-2">
+                    <i class="fa-solid fa-table"></i> Tabela de Dados
+                </button>
+                <button onclick="switchTab('chat')" id="tab-btn-chat" class="px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-robot"></i> Agente de IA Porsche
+                </button>
+            </div>
+
+            <!-- Tab Content: Tabela -->
+            <div id="tab-content-tabela" class="p-4 overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-300">
+                    <thead class="bg-gray-900/50 text-gray-400 uppercase text-xs">
+                        <tr>
+                            <th class="p-3">ID Venda</th>
+                            <th class="p-3">Modelo</th>
+                            <th class="p-3">Ano</th>
+                            <th class="p-3">Preço (R$)</th>
+                            <th class="p-3">Data</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-gray-800">
+                        <!-- Dados gerados via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tab Content: Chat IA -->
+            <div id="tab-content-chat" class="p-4 hidden">
+                <div id="chat-box" class="h-64 overflow-y-auto space-y-3 p-3 bg-gray-950 rounded-lg mb-4 text-sm">
+                    <div class="flex gap-2">
+                        <div class="w-7 h-7 rounded-full bg-porscheRed flex items-center justify-center text-xs font-bold text-white">IA</div>
+                        <div class="bg-gray-800 p-3 rounded-lg text-gray-200 max-w-lg">
+                            Olá! Sou o **Agente Analítico Porsche**. Como posso ajudar com a análise dos dados hoje? Tente perguntar sobre o modelo mais vendido ou o faturamento total.
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="chat-input" placeholder="Digite sua pergunta (Ex: Qual o modelo mais caro?)..." onkeypress="handleKeyPress(event)" class="flex-1 bg-gray-900 border border-gray-800 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-porscheRed">
+                    <button onclick="sendMessage()" class="bg-porscheRed hover:bg-red-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition">
+                        Enviar
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- JavaScript Data Logic & Charts -->
+    <script>
+        // 1. Base de dados estática simulando a planilha da Porsche
+        const rawData = [
+            { id: "POR-01", modelo: "911 Carrera", ano: 2024, preco: 950000, data: "2024-01-10" },
+            { id: "POR-02", modelo: "Taycan", ano: 2024, preco: 820000, data: "2024-01-18" },
+            { id: "POR-03", modelo: "Panamera", ano: 2023, preco: 780000, data: "2024-02-05" },
+            { id: "POR-04", modelo: "Macan", ano: 2024, preco: 480000, data: "2024-02-12" },
+            { id: "POR-05", modelo: "Cayenne", ano: 2024, preco: 690000, data: "2024-03-01" },
+            { id: "POR-06", modelo: "911 Carrera", ano: 2024, preco: 980000, data: "2024-03-15" },
+            { id: "POR-07", modelo: "Taycan", ano: 2023, preco: 810000, data: "2024-04-02" },
+            { id: "POR-08", modelo: "Macan", ano: 2024, preco: 490000, data: "2024-04-20" },
+            { id: "POR-09", modelo: "911 Carrera", ano: 2024, preco: 1020000, data: "2024-05-10" },
+            { id: "POR-10", modelo: "Cayenne", ano: 2024, preco: 710000, data: "2024-05-25" }
+        ];
+
+        let filteredData = [...rawData];
+        let barChartInstance = null;
+        let lineChartInstance = null;
+
+        // Formatação BRL
+        const formatBRL = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        // 2. Atualizar KPIs, Tabela e Gráficos
+        function updateDashboard() {
+            // KPIs
+            const totalReceita = filteredData.reduce((acc, curr) => acc + curr.preco, 0);
+            const totalVendas = filteredData.length;
+            const ticketMedio = totalVendas > 0 ? totalReceita / totalVendas : 0;
+
+            // Modelo Mais Vendido
+            const counts = {};
+            filteredData.forEach(d => counts[d.modelo] = (counts[d.modelo] || 0) + 1);
+            let topModelo = "-";
+            let maxCount = 0;
+            for (let m in counts) {
+                if (counts[m] > maxCount) {
+                    maxCount = counts[m];
+                    topModelo = m;
+                }
+            }
+
+            document.getElementById('kpi-faturamento').innerText = formatBRL(totalReceita);
+            document.getElementById('kpi-vendas').innerText = totalVendas;
+            document.getElementById('kpi-ticket').innerText = formatBRL(ticketMedio);
+            document.getElementById('kpi-destaque').innerText = topModelo;
+
+            // Renderizar Tabela
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = filteredData.map(item => `
+                <tr class="hover:bg-gray-800/50 transition">
+                    <td class="p-3 font-mono text-xs text-gray-400">${item.id}</td>
+                    <td class="p-3 font-medium text-white">${item.modelo}</td>
+                    <td class="p-3">${item.ano}</td>
+                    <td class="p-3 text-porscheRed font-semibold">${formatBRL(item.preco)}</td>
+                    <td class="p-3 text-gray-400">${item.data}</td>
+                </tr>
+            `).join('');
+
+            // Renderizar Gráficos
+            renderCharts();
+        }
+
+        // 3. Renderização do Chart.js
+        function renderCharts() {
+            // Agrupar por Modelo
+            const modelTotals = {};
+            filteredData.forEach(d => {
+                modelTotals[d.modelo] = (modelTotals[d.modelo] || 0) + d.preco;
+            });
+
+            // Agrupar por Mês
+            const monthTotals = {};
+            filteredData.forEach(d => {
+                const month = d.data.substring(0, 7); // YYYY-MM
+                monthTotals[month] = (monthTotals[month] || 0) + d.preco;
+            });
+
+            // Destroy velhas instâncias para re-renderizar
+            if (barChartInstance) barChartInstance.destroy();
+            if (lineChartInstance) lineChartInstance.destroy();
+
+            // Bar Chart
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            barChartInstance = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(modelTotals),
+                    datasets: [{
+                        label: 'Receita (R$)',
+                        data: Object.values(modelTotals),
+                        backgroundColor: '#D32F2F',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#9CA3AF' }, grid: { color: '#1F2937' } },
+                        y: { ticks: { color: '#9CA3AF' }, grid: { color: '#1F2937' } }
+                    }
+                }
+            });
+
+            // Line Chart
+            const ctxLine = document.getElementById('lineChart').getContext('2d');
+            lineChartInstance = new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: Object.keys(monthTotals),
+                    datasets: [{
+                        label: 'Faturamento Mensal',
+                        data: Object.values(monthTotals),
+                        borderColor: '#D32F2F',
+                        backgroundColor: 'rgba(211, 47, 47, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#9CA3AF' }, grid: { color: '#1F2937' } },
+                        y: { ticks: { color: '#9CA3AF' }, grid: { color: '#1F2937' } }
+                    }
+                }
+            });
+        }
+
+        // 4. Lógica dos Filtros
+        function applyFilters() {
+            const checkedModels = Array.from(document.querySelectorAll('.model-checkbox:checked')).map(cb => cb.value);
+            filteredData = rawData.filter(d => checkedModels.includes(d.modelo));
+            updateDashboard();
+        }
+
+        function toggleAll(master) {
+            document.querySelectorAll('.model-checkbox').forEach(cb => cb.checked = master.checked);
+            applyFilters();
+        }
+
+        // 5. Troca de Abas
+        function switchTab(tab) {
+            const btnTabela = document.getElementById('tab-btn-tabela');
+            const btnChat = document.getElementById('tab-btn-chat');
+            const contentTabela = document.getElementById('tab-content-tabela');
+            const contentChat = document.getElementById('tab-content-chat');
+
+            if (tab === 'tabela') {
+                btnTabela.className = "px-6 py-3 text-sm font-medium border-b-2 border-porscheRed text-porscheRed flex items-center gap-2";
+                btnChat.className = "px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-white flex items-center gap-2";
+                contentTabela.classList.remove('hidden');
+                contentChat.classList.add('hidden');
+            } else {
+                btnChat.className = "px-6 py-3 text-sm font-medium border-b-2 border-porscheRed text-porscheRed flex items-center gap-2";
+                btnTabela.className = "px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-white flex items-center gap-2";
+                contentChat.classList.remove('hidden');
+                contentTabela.classList.add('hidden');
+            }
+        }
+
+        // 6. Simulação do Agente de IA
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const chatBox = document.getElementById('chat-box');
+
+            // Mensagem do Usuário
+            chatBox.innerHTML += `
+                <div class="flex gap-2 justify-end">
+                    <div class="bg-porscheRed/20 border border-porscheRed/40 p-3 rounded-lg text-gray-100 max-w-lg">
+                        ${text}
+                    </div>
+                </div>
+            `;
+
+            input.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Resposta Automática da IA
+            setTimeout(() => {
+                let reply = "Desculpe, não entendi a pergunta. Tente perguntar sobre 'faturamento', 'modelo mais caro' ou 'vendas'.";
+                const lower = text.toLowerCase();
+
+                if (lower.includes('faturamento') || lower.includes('total') || lower.includes('receita')) {
+                    const total = filteredData.reduce((a, b) => a + b.preco, 0);
+                    reply = `O faturamento total dos modelos filtrados é de **${formatBRL(total)}**.`;
+                } else if (lower.includes('mais caro') || lower.includes('maior preco')) {
+                    const sorted = [...filteredData].sort((a,b) => b.preco - a.preco);
+                    reply = `O veículo mais caro na seleção atual é o **${sorted[0].modelo}** no valor de **${formatBRL(sorted[0].preco)}**.`;
+                } else if (lower.includes('vendas') || lower.includes('unidades')) {
+                    reply = `Foram registradas **${filteredData.length} unidades** vendidas até o momento no filtro ativo.`;
+                }
+
+                chatBox.innerHTML += `
+                    <div class="flex gap-2">
+                        <div class="w-7 h-7 rounded-full bg-porscheRed flex items-center justify-center text-xs font-bold text-white">IA</div>
+                        <div class="bg-gray-800 p-3 rounded-lg text-gray-200 max-w-lg">
+                            ${reply}
+                        </div>
+                    </div>
+                `;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }, 500);
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        // Inicializar no carregamento da página
+        window.onload = updateDashboard;
+    </script>
+</body>
+</html>
